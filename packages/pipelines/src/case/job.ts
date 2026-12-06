@@ -1,12 +1,14 @@
 import { type Gateway, OpenedPage } from '@knowsis/ai';
-import { JobEvent } from '@knowsis/core';
+import { Flag, JobEvent, Review } from '@knowsis/core';
+import { CheckedVerdict } from '@knowsis/factcheck';
 import { z } from 'zod';
 import { logAnswers } from '../handout/job.ts';
 import { LectureSource } from '../handout/source.ts';
+import { factcheckCase } from './factcheck.ts';
 import { CasePlan, WrittenFlow, WrittenSlide, planCase, writeFlow, writeSlide } from './write.ts';
 
-/** The case Pipeline's Stages, in order: web pages to open, the slide plan, the flowchart, then each slide. */
-export const CASE_STAGES = ['web', 'plan', 'flow', 'slides'] as const;
+/** The case Pipeline's Stages, in order: web pages to open, the slide plan, the flowchart, each slide, then the blind fact-check. */
+export const CASE_STAGES = ['web', 'plan', 'flow', 'slides', 'factcheck'] as const;
 export type CaseStage = (typeof CASE_STAGES)[number];
 
 /** A rule a written flowchart or slide still breaks after the writer's repairs. `slide` is its id, or "flow". */
@@ -31,6 +33,9 @@ export const CaseJob = z.object({
   flow: WrittenFlow.optional(),
   /** One entry per planned slide; null until written, so a reload resumes mid-Stage. */
   slides: z.array(WrittenSlide.nullable()).default([]),
+  verdicts: z.array(CheckedVerdict).default([]),
+  flags: z.array(Flag).default([]),
+  reviews: z.array(Review).default([]),
   issues: z.array(CaseIssue).default([]),
   log: z.array(JobEvent).default([]),
 });
@@ -84,6 +89,7 @@ const RUNNERS: Record<CaseStage, (job: CaseJob, deps: CaseDeps) => Promise<CaseJ
     }
     return current;
   },
+  factcheck: factcheckCase,
 };
 
 export const nextCaseStage = (job: CaseJob) => CASE_STAGES.find((s) => !job.done.includes(s));

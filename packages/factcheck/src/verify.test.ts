@@ -34,6 +34,23 @@ describe('blind verifier', () => {
     const { verdicts } = await verifyClaims(gateway, { groups: [{ claims: claims.slice(0, 1), pages }], outside: [] });
     expect(verdicts[0]).toMatchObject({ claimId: 't1.s1.b1', verdict: 'uncertain' });
   });
+
+  it('uses the case rule set and evidence labels without redundant PDF page hints', async () => {
+    const gateway = recordedGateway({
+      'factcheck.evidence': [{ verdicts: [{ claim: 'q2.o.0', verdict: 'supported', rationale: 'Stated on page.', quote: null, fix: null }] }],
+    });
+    const caseClaim: Claim = { id: 'q2.o.0', text: 'Question: Cause? Answer: Embolism', citations: [cite(1)], outsideKnowledge: false };
+    await verifyClaims(gateway, {
+      groups: [{ claims: [caseClaim], pages: [{ page: 1, label: 'Web page https://example.org/ali', text: 'Arterial embolism.' }] }],
+      outside: [],
+      rules: 'case',
+    });
+    const call = gateway.calls[0]!;
+    expect(call.system).toContain('The evidence is labelled:');
+    const text = JSON.stringify(call.content);
+    expect(text).toContain('Evidence: Web page https://example.org/ali.');
+    expect(text).not.toContain('cites PDF page 1');
+  });
 });
 
 describe('Flags', () => {
