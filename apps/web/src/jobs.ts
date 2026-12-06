@@ -31,17 +31,24 @@ export async function deleteJob(job: HandoutJob): Promise<void> {
   }
 }
 
-export const putFile = (key: string, blob: Blob) => set(key, blob, files);
+/** Stores a file as bytes: Safari Private Browsing refuses to store a Blob in IndexedDB. */
+export const putFile = async (key: string, file: Blob | Uint8Array<ArrayBuffer>) => set(key, file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file, files);
+
+/** A stored file's bytes, also from the Blobs that earlier versions stored. */
+async function storedBytes(key: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+  const file = (await get(key, files)) as Blob | Uint8Array<ArrayBuffer> | undefined;
+  return file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file;
+}
 
 export async function fileBytes(key: string): Promise<Uint8Array> {
-  const blob = (await get(key, files)) as Blob | undefined;
-  if (!blob) throw new Error(`This Job's file ${key} is missing from this browser. Start the handout again.`);
-  return new Uint8Array(await blob.arrayBuffer());
+  const bytes = await storedBytes(key);
+  if (!bytes) throw new Error(`This Job's file ${key} is missing from this browser. Start the handout again.`);
+  return bytes;
 }
 
 export async function fileUrl(key: string): Promise<string | undefined> {
-  const blob = (await get(key, files)) as Blob | undefined;
-  return blob ? URL.createObjectURL(blob) : undefined;
+  const bytes = await storedBytes(key);
+  return bytes ? URL.createObjectURL(new Blob([bytes], { type: fileType(key) })) : undefined;
 }
 
 const lectures = createStore('synapse-lectures', 'lectures');
@@ -95,8 +102,8 @@ export async function listAllJobs(): Promise<AnyJob[]> {
 export async function exportJob(job: AnyJob): Promise<Blob> {
   const bytes = new Map<string, Uint8Array>();
   for (const key of fileKeys(job)) {
-    const blob = (await get(key, files)) as Blob | undefined;
-    if (blob) bytes.set(key, new Uint8Array(await blob.arrayBuffer()));
+    const file = await storedBytes(key);
+    if (file) bytes.set(key, file);
   }
   return new Blob([packJob(job, bytes)], { type: 'application/zip' });
 }
@@ -110,7 +117,7 @@ export async function importJob(zip: Blob, replace: (job: AnyJob) => boolean): P
   if (zip.size > MAX_BYTES) throw new Error(TOO_BIG);
   const { job, files: incoming } = unpackJob(new Uint8Array(await zip.arrayBuffer()));
   if ((await get(job.id, stores[job.kind])) && !replace(job)) return undefined;
-  for (const [key, bytes] of incoming) await putFile(key, new Blob([bytes], { type: fileType(key) }));
+  for (const [key, bytes] of incoming) await putFile(key, bytes);
   await set(job.id, job, stores[job.kind]);
   return job;
 }

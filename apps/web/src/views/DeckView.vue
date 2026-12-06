@@ -7,6 +7,7 @@ import { useRoute } from 'vue-router';
 import PublishDialog from '../components/PublishDialog.vue';
 import { gateway } from '../ai.ts';
 import { checkDeckPdfName, deckPdfHtml, deckRepoName, deckSiteFiles, deckUrl } from '../decks.ts';
+import { errorText } from '../errors.ts';
 import { download, printDeckPdf } from '../files.ts';
 import { fileBytes, listDecks, opened, putFile, saveDeck } from '../jobs.ts';
 import { pickedPapers, readPaperFiles } from '../papers.ts';
@@ -111,7 +112,7 @@ async function start() {
         busy.value = `Rendering ${file.name}: page ${done} of ${total}`;
         progress.value = done / total;
       });
-      await putFile(`pdf:${id}:${sourceId}`, new Blob([bytes], { type: 'application/pdf' }));
+      await putFile(`pdf:${id}:${sourceId}`, bytes);
       for (const p of pages) {
         await putFile(`full:${id}:${sourceId}:${p.info.page}`, p.full);
         await putFile(`view:${id}:${sourceId}:${p.info.page}`, p.view);
@@ -129,7 +130,7 @@ async function start() {
     await saveDeck(job.value);
     await run();
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e);
+    error.value = errorText(e, 'Building the deck');
     busy.value = undefined;
   }
 }
@@ -156,7 +157,7 @@ async function run() {
       },
     });
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e);
+    error.value = errorText(e, 'Running the deck');
   } finally {
     busy.value = undefined;
   }

@@ -5,6 +5,7 @@ import { factcheckReport } from '@knowsis/factcheck';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { preset } from '../ai.ts';
+import { errorText } from '../errors.ts';
 import { fitPreview } from '../files.ts';
 import { STAGE_TEXT, current, live, lockedNotice, pageUrls, queueHandouts, runBatch, runJob, startHandout, turns, unread } from '../handouts.ts';
 import { listJobs, loadJob, opened, saveJob } from '../jobs.ts';
@@ -113,7 +114,7 @@ async function start() {
     await saveJob(saved.value);
     await run();
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e);
+    error.value = errorText(e, 'Starting the handout');
     busy.value = undefined;
   }
 }
@@ -128,7 +129,7 @@ async function run() {
     if (res.job) saved.value = res.job;
     if (res.status === 'locked') notice.value = lockedNotice(id);
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e);
+    error.value = errorText(e, 'Running the handout');
   } finally {
     busy.value = undefined;
   }

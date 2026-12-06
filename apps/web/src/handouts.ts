@@ -32,7 +32,7 @@ export async function startHandout(
   progress(`Reading ${file.name}`);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const pages = await renderPdf(bytes, (done, total) => progress(`Rendering page ${done} of ${total}`, done / total));
-  await putFile(`pdf:${id}`, new Blob([bytes], { type: 'application/pdf' }));
+  await putFile(`pdf:${id}`, bytes);
   for (const p of pages) {
     await putFile(`full:${id}:${p.info.page}`, p.full);
     await putFile(`view:${id}:${p.info.page}`, p.view);
