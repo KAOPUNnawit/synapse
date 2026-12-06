@@ -50,8 +50,11 @@ Give a rationale of one or two sentences, quote null, and for a contradicted lin
 // Rules only a deck needs: its tutor notes, and the one answer-fix form its Review applies, so a fix never moves a key by a guess.
 const ANSWER_FORM = 'When a claim gives its answer as "Answer: <capital letter>. <reason>", write the corrected wording in that form too: the letter, a full stop, a space, then the reason.';
 const SPOKEN = 'A SAY line is what the tutor says aloud, and a recall note says what is doubtful about a recalled exam item. Judge only the facts they state: a line that states no fact, such as a greeting, a question put to the students or a doubt about the recalled wording, is supported.';
+// A tutor's recorded session is checked against the tutor's own handout, so only its evidence rules are used.
+const RECORDING = `Here each claim is a statement a tutor said aloud in a recorded session, and the evidence is pages of the tutor's own handout. A tutor may say more than the handout does, so judge only whether the cited pages agree. A line that states no fact, such as a greeting, a question put to the students or a study tip, is supported. For a contradicted claim, write the corrected wording as a plain statement of what the pages say.`;
 const RULES = {
   handout: { evidence: EVIDENCE_RULES, outside: OUTSIDE_RULES },
+  lecture: { evidence: `${EVIDENCE_RULES}\n${RECORDING}`, outside: OUTSIDE_RULES },
   deck: {
     evidence: `${EVIDENCE_RULES}\n${SPOKEN}\n${ANSWER_FORM}`,
     outside: `${OUTSIDE_RULES}
@@ -101,12 +104,12 @@ const batches = (claims: Claim[]) => Array.from({ length: Math.ceil(claims.lengt
 /**
  * The blind check (ADR 0004): every Claim goes to the verifier Role with only its cited evidence, never the writer's
  * instructions, notes or other output. Outside-knowledge lines are checked as settled textbook fact, without evidence.
- * A deck's Claims also get the deck's rules for tutor notes and answer fixes. `onProgress` gets each request's own
+ * `rules` picks the rule set: a deck's Claims get its rules for tutor notes and answer fixes, a tutor's recorded session its own. `onProgress` gets each request's own
  * Verdicts and answer as it finishes, so a caller can keep them when a later request fails.
  */
 export async function verifyClaims(
   gateway: Gateway,
-  input: { groups: ClaimGroup[]; outside: Claim[]; deck?: boolean },
+  input: { groups: ClaimGroup[]; outside: Claim[]; rules?: keyof typeof RULES },
   onProgress?: (done: number, total: number, finished: { verdicts: CheckedVerdict[]; answer: Answer<unknown> }) => void | Promise<void>,
 ): Promise<{ verdicts: CheckedVerdict[]; answers: Answer<unknown>[] }> {
   const requests = [
@@ -122,7 +125,7 @@ export async function verifyClaims(
     ]);
     if (group?.text) evidence.push({ type: 'text', text: `Evidence:\n${group.text}` });
     const kind = group ? 'evidence' : 'outside';
-    const result = await check(gateway, kind, RULES[input.deck ? 'deck' : 'handout'][kind], claims, evidence);
+    const result = await check(gateway, kind, RULES[input.rules ?? 'handout'][kind], claims, evidence);
     verdicts.push(...result.verdicts);
     answers.push(result.answer);
     await onProgress?.(i + 1, requests.length, result);

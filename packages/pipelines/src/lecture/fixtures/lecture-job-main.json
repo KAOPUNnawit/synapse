@@ -1,0 +1,308 @@
+{
+  "id": "l1",
+  "kind": "lecture",
+  "createdAt": "2026-12-05T09:00:00.000Z",
+  "source": "youtube",
+  "url": "https://www.youtube.com/watch?v=QYNaUkXtS-E",
+  "videoId": "QYNaUkXtS-E",
+  "title": "CVS EP.1",
+  "durationSec": 900,
+  "done": [
+    "transcribe",
+    "analyze"
+  ],
+  "windowsDone": 1,
+  "segments": [
+    {
+      "start": 5,
+      "end": 12,
+      "text": "hypercalcemia ก็จะ block excitability เหมือน hyperkalemia"
+    },
+    {
+      "start": 300,
+      "end": 305,
+      "text": "QT ยาวขึ้น"
+    },
+    {
+      "start": 600,
+      "end": 610,
+      "text": "electrolyte แต่ละตัว"
+    },
+    {
+      "start": 900,
+      "end": 900,
+      "text": "hypercalcemia ก็จะ block excitability เหมือน hyperkalemia"
+    }
+  ],
+  "reviews": [],
+  "log": [
+    {
+      "at": "2026-12-05T09:30:00.000Z",
+      "stage": "transcribe",
+      "kind": "call",
+      "message": "Gemini 4 Hydrogen answered",
+      "model": "google:gemini-4-hydrogen",
+      "tokens": {
+        "input": 0,
+        "output": 0
+      }
+    },
+    {
+      "at": "2026-12-05T09:30:00.000Z",
+      "stage": "analyze",
+      "kind": "call",
+      "message": "Claude Opus 5.5 · high effort answered",
+      "model": "anthropic:claude-opus-5-5",
+      "tokens": {
+        "input": 0,
+        "output": 0
+      }
+    }
+  ],
+  "analysis": {
+    "title": "CVS EP.1 สรีรวิทยา",
+    "overview": "ติว excitability ของ cardiac muscle",
+    "topics": [
+      {
+        "start": "00:00:00",
+        "end": "00:10:00",
+        "title": "Intro",
+        "summary": "แนะนำ",
+        "subtopics": []
+      },
+      {
+        "start": "00:10:00",
+        "end": "00:20:00",
+        "title": "Electrolytes",
+        "summary": "K และ Ca",
+        "subtopics": [
+          {
+            "time": "00:15:05",
+            "title": "Calcium"
+          }
+        ]
+      },
+      {
+        "start": "00:20:00",
+        "end": "00:24:00",
+        "title": "ECG",
+        "summary": "QT",
+        "subtopics": []
+      }
+    ],
+    "youtube": {
+      "intro": "ติว CVS: excitability <ของ> cardiac muscle",
+      "chapters": [
+        {
+          "time": "00:00:00",
+          "title": "Intro"
+        },
+        {
+          "time": "00:10:01",
+          "title": "Electrolytes"
+        },
+        {
+          "time": "00:20:00",
+          "title": "ECG"
+        }
+      ],
+      "hashtags": [
+        "CVS",
+        "MDCU82"
+      ]
+    },
+    "issues": [
+      {
+        "time": "00:15:05",
+        "type": "factual_error",
+        "severity": "medium",
+        "quote": "hypercalcemia ก็จะ block excitability เหมือน hyperkalemia",
+        "problem": "Ca ไม่ได้ทำแบบ K",
+        "correction": "Ca²⁺ ทำให้ threshold potential สูงขึ้น excitability จึงลดลง"
+      },
+      {
+        "time": "01:30:00",
+        "type": "unclear",
+        "severity": "low",
+        "quote": "นอกช่วง",
+        "problem": "เวลาไม่มีใน transcript",
+        "correction": "ข้าม"
+      }
+    ],
+    "summary": [
+      {
+        "text": "Ca²⁺ raises the threshold potential",
+        "time": "00:15:05"
+      }
+    ],
+    "quiz": [
+      {
+        "question": "Which change raises the threshold potential?",
+        "options": [
+          "Hyperkalemia",
+          "Hypercalcemia",
+          "Hypokalemia",
+          "Hyponatremia"
+        ],
+        "answer": "B",
+        "explanation": "Calcium raises the threshold.",
+        "start": "00:15:05",
+        "end": "00:16:00"
+      },
+      {
+        "question": "Nowhere?",
+        "options": [
+          "A",
+          "B"
+        ],
+        "answer": "A",
+        "explanation": "No.",
+        "start": "02:00:00",
+        "end": "02:01:00"
+      }
+    ],
+    "glossary": [
+      {
+        "term": "Hypercalcemia",
+        "definition": "Ca²⁺ ในเลือดสูง ทำให้ excitability ลดลง",
+        "time": "00:15:05"
+      },
+      {
+        "term": "electrolyte",
+        "definition": "ไอออนในเลือดที่ผู้สอนจะไล่ทีละตัว",
+        "time": "00:10:00"
+      },
+      {
+        "term": "tetany",
+        "definition": "ผู้สอนไม่เคยพูดคำนี้",
+        "time": "00:15:05"
+      },
+      {
+        "term": "hyperkalemia",
+        "definition": "เวลานี้เกินความยาวของ lecture",
+        "time": "01:30:00"
+      },
+      {
+        "term": "HYPERCALCEMIA",
+        "definition": "ซ้ำกับคำแรก",
+        "time": "00:15:10"
+      }
+    ]
+  },
+  "lecture": {
+    "version": 1,
+    "source": {
+      "title": "CVS EP.1 สรีรวิทยา",
+      "url": "https://www.youtube.com/watch?v=QYNaUkXtS-E",
+      "durationSec": 900,
+      "language": "th"
+    },
+    "segments": [
+      {
+        "start": 5,
+        "end": 12,
+        "text": "hypercalcemia ก็จะ block excitability เหมือน hyperkalemia"
+      },
+      {
+        "start": 300,
+        "end": 305,
+        "text": "QT ยาวขึ้น"
+      },
+      {
+        "start": 600,
+        "end": 610,
+        "text": "electrolyte แต่ละตัว"
+      },
+      {
+        "start": 900,
+        "end": 900,
+        "text": "hypercalcemia ก็จะ block excitability เหมือน hyperkalemia"
+      }
+    ],
+    "chapters": [
+      {
+        "start": 5,
+        "title": "Intro"
+      },
+      {
+        "start": 600,
+        "title": "Electrolytes"
+      }
+    ],
+    "summary": {
+      "overview": "ติว excitability ของ cardiac muscle",
+      "bullets": [
+        {
+          "text": "Ca²⁺ raises the threshold potential",
+          "start": 900
+        }
+      ]
+    },
+    "quiz": [
+      {
+        "item": {
+          "id": "q1",
+          "origin": "check",
+          "stem": "Which change raises the threshold potential?",
+          "options": [
+            "Hyperkalemia",
+            "Hypercalcemia",
+            "Hypokalemia",
+            "Hyponatremia"
+          ],
+          "answer": "B",
+          "explanation": "Calcium raises the threshold.",
+          "citations": [
+            {
+              "locator": {
+                "kind": "time",
+                "sourceId": "l1",
+                "start": 900,
+                "end": 960
+              }
+            }
+          ]
+        },
+        "anchor": {
+          "start": 900,
+          "end": 960
+        }
+      }
+    ],
+    "glossary": [
+      {
+        "term": "electrolyte",
+        "definition": "ไอออนในเลือดที่ผู้สอนจะไล่ทีละตัว",
+        "start": 600
+      },
+      {
+        "term": "Hypercalcemia",
+        "definition": "Ca²⁺ ในเลือดสูง ทำให้ excitability ลดลง",
+        "start": 900
+      }
+    ],
+    "flags": [
+      {
+        "id": "issue-1",
+        "origin": "lecture-check",
+        "severity": "medium",
+        "kind": "factual_error",
+        "message": "“hypercalcemia ก็จะ block excitability เหมือน hyperkalemia” · Ca ไม่ได้ทำแบบ K",
+        "locator": {
+          "kind": "time",
+          "sourceId": "l1",
+          "start": 900,
+          "end": 900
+        },
+        "suggestion": "Ca²⁺ ทำให้ threshold potential สูงขึ้น excitability จึงลดลง"
+      }
+    ],
+    "provenance": {
+      "models": {
+        "transcriber": "google:gemini-4-hydrogen",
+        "writer": "anthropic:claude-opus-5-5"
+      },
+      "createdAt": "2026-12-05T09:30:00.000Z"
+    }
+  }
+}

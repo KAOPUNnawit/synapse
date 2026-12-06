@@ -3,6 +3,7 @@ import { JobEvent, LectureFormat, Review } from '@knowsis/core';
 import { z } from 'zod';
 import { logAnswers } from '../handout/job.ts';
 import { LectureAnalysis, analyzeLecture, toLectureFormat } from './analyze.ts';
+import { LectureCheck } from './check.ts';
 import { NOT_PUBLIC } from './link.ts';
 import { Segment, transcribeWindow, windows } from './transcribe.ts';
 import { buildDescription, stamp } from './youtube.ts';
@@ -29,6 +30,8 @@ export const LectureJob = z.object({
   segments: z.array(Segment).default([]),
   analysis: LectureAnalysis.optional(),
   lecture: LectureFormat.optional(),
+  /** The session checked against the linked handout (see checkAgainstHandout); absent until that check runs. */
+  check: LectureCheck.optional(),
   reviews: z.array(Review).default([]),
   log: z.array(JobEvent).default([]),
 });

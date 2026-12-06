@@ -133,7 +133,7 @@ export async function factcheckDeck(job: DeckJob, deps: DeckDeps): Promise<DeckJ
   const fresh: CheckedVerdict[] = [];
   const paid: Answer<unknown>[] = [];
   const checked = (): DeckJob => ({ ...job, verdicts: [...kept, ...fresh], log: [...job.log, ...logAnswers('factcheck', paid, deps.now?.() ?? new Date())] });
-  await verifyClaims(deps.gateway, { groups, outside, deck: true }, async (done, total, finished) => {
+  await verifyClaims(deps.gateway, { groups, outside, rules: 'deck' }, async (done, total, finished) => {
     fresh.push(...finished.verdicts);
     paid.push(finished.answer);
     deps.progress?.(`Checking claims: part ${done} of ${total}`, done / total);

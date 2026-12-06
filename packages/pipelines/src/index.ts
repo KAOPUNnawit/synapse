@@ -9,6 +9,7 @@ export * from './handout/plan.ts';
 export * from './handout/review.ts';
 export * from './handout/source.ts';
 export * from './lecture/analyze.ts';
+export * from './lecture/check.ts';
 export * from './lecture/companion.ts';
 export * from './lecture/hints.ts';
 export * from './lecture/job.ts';

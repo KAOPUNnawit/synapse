@@ -104,6 +104,8 @@ export const Flag = z.object({
   message: z.string().min(1),
   claimId: z.string().min(1).optional(),
   locator: Locator.optional(),
+  /** Where the evidence is, when `locator` points elsewhere: a tutor-check Flag's `locator` is the time said, `evidence` the handout page. */
+  evidence: Locator.optional(),
   suggestion: z.string().min(1).optional(),
 });
 export type Flag = z.infer<typeof Flag>;
