@@ -5,7 +5,7 @@ import { factcheckReport } from '@knowsis/factcheck';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { preset } from '../ai.ts';
-import { fitPreview } from '../files.ts';
+import { fitPreview, printDocument } from '../files.ts';
 import { STAGE_TEXT, current, live, lockedNotice, pageUrls, queueHandouts, runBatch, runJob, startHandout, turns, unread } from '../handouts.ts';
 import { listJobs, loadJob, opened, saveJob } from '../jobs.ts';
 import { pickedPapers } from '../papers.ts';
@@ -155,8 +155,14 @@ async function showPreview() {
   const urls = await pageUrls(job.value);
   preview.value = handoutHtml(job.value, (page) => urls.get(page));
 }
-function printHandout() {
-  frame.value?.contentWindow?.print();
+async function printHandout() {
+  if (!preview.value || !gateOpen.value) return;
+  error.value = undefined;
+  try {
+    await printDocument(preview.value);
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : String(e);
+  }
 }
 const built = computed(() => job.value?.done.includes('build') ?? false);
 const gateOpen = computed(() => (job.value ? checkPublishGate(job.value.flags, job.value.reviews).ok : false));
