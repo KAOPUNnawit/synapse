@@ -1,10 +1,10 @@
-import { createAnthropic } from '@ai-sdk/anthropic';
+import { anthropic, createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { Role } from '@knowsis/core';
 import { APICallError, NoObjectGeneratedError, Output, generateText, type LanguageModel, type UserContent } from 'ai';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { type Connections, type ModelChoice, PROVIDERS, type ProviderId, type Roles, canRead, describeChoice } from './catalog.ts';
 
 /** A PDF page as text plus an optional image, for models that cannot read PDF files. */
@@ -36,8 +36,24 @@ export interface Answer<T> {
   usage: { input: number; output: number };
 }
 
+/** A web page a provider's fetch tool returned the text of. A page cited later must be one of these. */
+export const OpenedPage = z.object({
+  url: z.url({ protocol: /^https?$/ }),
+  title: z.string(),
+  text: z.string().refine((s) => s.trim().length > 0),
+});
+export type OpenedPage = z.infer<typeof OpenedPage>;
+
+export type BrowseRequest = Omit<GenerateRequest<never>, 'schema'>;
+
 export interface Gateway {
   generate<T>(request: GenerateRequest<T>): Promise<Answer<T>>;
+  /**
+   * Lets the Role's model search and fetch the web with its provider's own tools, and answers the pages the fetch tool
+   * returned text for, never an address the model only typed. Empty when that provider's tools do not return page
+   * text, so a caller cannot check a claim against them. A gateway without this method offers no web tools.
+   */
+  browse?(request: BrowseRequest): Promise<Answer<OpenedPage[]>>;
 }
 
 export type Problem =
@@ -113,6 +129,26 @@ export function createGateway({ connections, roles, fallbacks = {}, fetch }: Gat
   }
 
   return {
+    async browse(request) {
+      const choice = roles[request.role];
+      const tools = webTools(choice);
+      if (!tools) return { data: [], model: choice, usage: { input: 0, output: 0 } };
+      try {
+        const result = await generateText({
+          model: languageModel(choice, connections, fetch),
+          system: request.system,
+          messages: [{ role: 'user', content: toContent(request.content, choice) }],
+          tools,
+          providerOptions: providerOptions(choice),
+          maxOutputTokens: 8_000,
+          maxRetries: 2,
+          ...(request.signal ? { abortSignal: request.signal } : {}),
+        });
+        return { data: openedPages(result.steps.flatMap((step) => step.content)), model: choice, usage: { input: result.usage.inputTokens ?? 0, output: result.usage.outputTokens ?? 0 } };
+      } catch (error) {
+        throw explain(error, choice);
+      }
+    },
     async generate(request) {
       const primary = roles[request.role];
       try {
@@ -125,6 +161,33 @@ export function createGateway({ connections, roles, fallbacks = {}, fetch }: Gat
       }
     },
   };
+}
+
+// Only Anthropic's fetch tool hands the page text back. Google's and OpenAI's tools give addresses only, and a claim
+// cannot be checked against a page the verifier cannot read, so those providers get no web tools.
+function webTools(choice: ModelChoice) {
+  if (choice.provider !== 'anthropic') return undefined;
+  return {
+    web_search: anthropic.tools.webSearch_20250305({ maxUses: 5 }),
+    web_fetch: anthropic.tools.webFetch_20250910({ maxUses: 6, maxContentTokens: 10_000 }),
+  };
+}
+
+export function openedPages(parts: ReadonlyArray<{ type: string; toolName?: string; output?: unknown }>): OpenedPage[] {
+  const pages = new Map<string, OpenedPage>();
+  for (const part of parts) {
+    if (part.type !== 'tool-result' || part.toolName !== 'web_fetch') continue;
+    const fetched = part.output as
+      | { type?: string; url?: string; content?: { title?: unknown; source?: { type?: string; data?: unknown } | null } | null }
+      | null
+      | undefined;
+    // A failed fetch has no content, and a PDF comes back as base64 with no text to show a verifier.
+    if (fetched?.type !== 'web_fetch_result' || fetched.content?.source?.type !== 'text') continue;
+    const title = typeof fetched.content.title === 'string' ? fetched.content.title.trim() : '';
+    const page = OpenedPage.safeParse({ url: fetched.url, title: title || fetched.url, text: fetched.content.source.data });
+    if (page.success && !pages.has(page.data.url)) pages.set(page.data.url, page.data);
+  }
+  return [...pages.values()];
 }
 
 // Anthropic's server-side fallback answers in the same call; usage.iterations names the model that served it.
