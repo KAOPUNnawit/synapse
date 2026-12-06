@@ -42,8 +42,8 @@ export type PaperReport = z.infer<typeof PaperReport>;
 
 /**
  * Reads the class year from a file's name or folder, the way the AC drive names them (MDCU72, md70, AC 81): one of the
- * profile's file name prefixes, then the year, written with the exam's label. Before a single year, a prefix of one or
- * two letters (md) must start a word, so "cmd72" names no year.
+ * profile's file name prefixes, then the year, written with the exam's label. Before a single year, a two-letter prefix
+ * other than the exam's own label must start a word, so "cmd72" names no year.
  */
 export function paperYear(name: string, path = '', exam: SpecialtyProfile['exam'] = MDCU_MEDICINE.exam): string | null {
   const text = `${path} ${name}`;

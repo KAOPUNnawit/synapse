@@ -146,6 +146,18 @@ describe('the preview document', () => {
     expect(Buffer.from(url!.split(',')[1]!, 'base64').toString('utf8')).toBe(files['logo.svg']);
   });
 
+  it("resolves a stylesheet's url() against the stylesheet's own folder, as GitHub Pages does", () => {
+    const doc = previewDoc({
+      'index.html': '<link rel="stylesheet" href="css/site.css">',
+      'css/site.css': 'a { background: url(dot.svg) } b { background: url( "../img/dot.svg" ) } c { fill: url(#grad) } d { background: url(data:image/gif;base64,AA) } e { background: url("data:image/svg+xml,%3Crect filter=\'url(%23n)\'/%3E") }',
+      'dot.svg': '<svg>root</svg>', 'css/dot.svg': '<svg>css</svg>', 'img/dot.svg': '<svg>img</svg>',
+    }, 'k');
+    const shown = (rule: string) => new RegExp(`${rule} \\{ background: url\\("?data:image/svg\\+xml;base64,([^")]+)`).exec(doc)?.[1];
+    expect(Buffer.from(shown('a') ?? '', 'base64').toString()).toBe('<svg>css</svg>');
+    expect(Buffer.from(shown('b') ?? '', 'base64').toString()).toBe('<svg>img</svg>');
+    expect(doc).toContain('c { fill: url(#grad) } d { background: url(data:image/gif;base64,AA) } e { background: url("data:image/svg+xml,%3Crect filter=\'url(%23n)\'/%3E") }');
+  });
+
   it('puts a strict Content-Security-Policy before any script or style', () => {
     const doc = previewDoc(files, 'k');
     const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(doc)!;

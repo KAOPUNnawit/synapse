@@ -48,6 +48,10 @@ function dataUrl(type: string, text: string): string {
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** A stylesheet's url()s, written from the site's root: the browser resolves them against the stylesheet's folder, which inlining loses. */
+const rootUrls = (css: string, path: string) =>
+  css.replace(/url\(\s*(["']?)([\w.-][\w./-]*)\1\s*\)/gi, (_, quote: string, ref: string) => `url(${quote}${new URL(ref, `http://site/${path}`).pathname.slice(1)}${quote})`);
+
 /**
  * The preview's document, built from the workspace files: styles and scripts inlined, svg files as data: URLs,
  * a Content-Security-Policy first, the bridge, and an import map that points each vendored library's bare name at its own copy.
@@ -55,8 +59,9 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 export function previewDoc(files: Record<string, string>, key: string): string {
   let doc = (files['index.html'] ?? '')
     .replace(LINK, (tag, attrs: string) => {
-      const css = /stylesheet/i.test(attr(attrs, 'rel') ?? '') ? files[local(attr(attrs, 'href') ?? '')] : undefined;
-      return css === undefined ? tag : `<style>${css.replace(/<\/(style)/gi, '<\\/$1')}</style>`;
+      const path = local(attr(attrs, 'href') ?? '');
+      const css = /stylesheet/i.test(attr(attrs, 'rel') ?? '') ? files[path] : undefined;
+      return css === undefined ? tag : `<style>${rootUrls(css, path).replace(/<\/(style)/gi, '<\\/$1')}</style>`;
     })
     .replace(SCRIPT, (tag, attrs: string) => {
       const src = attr(attrs, 'src');

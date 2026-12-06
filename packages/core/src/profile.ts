@@ -3,7 +3,7 @@ import mdcuMedicine from '../../../data/profiles/mdcu-medicine.json';
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use lower-case letters, digits and hyphens');
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'use a colour like #9e1f2f');
-const letters = z.string().regex(/^[A-Za-z]{1,8}$/, 'use one to eight letters');
+const letters = z.string().regex(/^[A-Za-z]{2,8}$/, 'use two to eight letters');
 
 /**
  * A Specialty profile: the one data file that adapts the handout to a field or school. Adding a field adds a file

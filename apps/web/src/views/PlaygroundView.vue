@@ -177,7 +177,7 @@ function downloadZip() {
       <select v-if="saved.length > 1" class="select" aria-label="Saved sites" :value="ws?.id" @change="open(($event.target as HTMLSelectElement).value)">
         <option v-for="w in saved" :key="w.id" :value="w.id">{{ w.title }}</option>
       </select>
-      <button v-if="'index.html' in files" class="btn btn-primary" type="button" @click="openPublish">Publish</button>
+      <button v-if="'index.html' in files" class="btn btn-primary" type="button" :disabled="busy" @click="openPublish">Publish</button>
       <button v-if="ws" class="btn" type="button" @click="start">New site</button>
     </div>
   </header>

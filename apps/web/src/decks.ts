@@ -51,13 +51,13 @@ export async function deckPdfHtml(job: DeckJob, kind: DeckPdfKind): Promise<stri
 /** Checks a picked PDF's file name against what Chrome saved (`<course-topic>-ac-based-learning.pdf` or `-tutor.pdf`). */
 export function checkDeckPdfName(fileName: string, course: string, kind: DeckPdfKind): string | undefined {
   const expected = deckPdfFile(course, kind);
-  if (fileName.normalize('NFC') === expected.normalize('NFC')) return undefined;
+  if (fileName.normalize('NFKC') === expected.normalize('NFKC')) return undefined;
   return `Expected ${expected}, got ${fileName}. Save it with the Print button first so Chrome gives it that name.`;
 }
 
 /** The default GitHub repository name for a deck: its previous repo when republishing, else an ASCII slug ending in `-peer-tutoring`. */
 export function deckRepoName(job: DeckJob): string {
-  if (job.published) return new URL(job.published.url).pathname.split('/')[1] ?? 'deck-peer-tutoring';
+  if (job.published) return new URL(job.published.url).pathname.split('/')[1] || 'deck-peer-tutoring';
   const ascii = job.course.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
   return `${ascii || 'deck'}-peer-tutoring`;
 }

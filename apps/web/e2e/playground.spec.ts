@@ -353,6 +353,27 @@ test('sites whose titles make the same name still get their own repositories, so
   expect(new Set(names).size).toBe(4);
 });
 
+test('a site cannot be published while the coder is still changing it', async ({ page }) => {
+  await connect(page);
+  await fakeCoder(page, [{ write: counter('One'), summary: 'Made it.' }, { write: counter('Two'), summary: 'Changed it.' }]);
+  await page.goto('#/playground');
+  await ask(page, 'Site one');
+  const publish = page.getByRole('button', { name: 'Publish', exact: true });
+  await expect(publish).toBeEnabled();
+  let answer!: () => void;
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route('https://api.anthropic.com/**', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await ask(page, 'Change it');
+  await expect(page.getByRole('button', { name: 'Writing the site…' })).toBeVisible();
+  await expect(publish).toBeDisabled();
+  answer();
+  await expect(frameOf(page).getByRole('heading', { name: 'Two' })).toBeVisible();
+  await expect(publish).toBeEnabled();
+});
+
 for (const ends of ['built', 'failed'] as const) {
   test(`a publish left running while the person opens another site shows that it ${ends} on its own site only`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('synapse.github', 'github_pat_e2e_0123456789'));

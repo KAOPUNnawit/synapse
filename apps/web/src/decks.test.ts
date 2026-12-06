@@ -21,6 +21,9 @@ describe('deck PDF name check', () => {
     expect(checkDeckPdfName('heme-i-ac-based-learning.pdf', 'Heme I', 'ac')).toBeUndefined();
     expect(checkDeckPdfName('heme-i-tutor.pdf', 'Heme I', 'tutor')).toBeUndefined();
     expect(checkDeckPdfName('ระบบหัวใจ-i-ac-based-learning.pdf'.normalize('NFD'), 'ระบบหัวใจ I', 'ac')).toBeUndefined();
+    // Sara Am as one character (ำ) or as two (ํา) is the same name.
+    expect(checkDeckPdfName('ลำไส้-ac-based-learning.pdf', 'ลำไส้', 'ac')).toBeUndefined();
+    expect(checkDeckPdfName('ล\u0e4d\u0e32ไส้-ac-based-learning.pdf', 'ลำไส้', 'ac')).toBeUndefined();
   });
 
   it('refuses swapped or mismatched PDF names and names the expected file', () => {
@@ -35,6 +38,7 @@ describe('deck repository name', () => {
     expect(deckRepoName(baseJob)).toBe('heme-i-peer-tutoring');
     expect(deckRepoName({ ...baseJob, course: 'ระบบหัวใจ' })).toBe('deck-peer-tutoring');
     expect(deckRepoName({ ...baseJob, published: { url: 'https://ploy.github.io/custom-repo/', at: '2026-12-06T12:00:00.000Z' } })).toBe('custom-repo');
+    expect(deckRepoName({ ...baseJob, published: { url: 'https://ploy.github.io/', at: '2026-12-06T12:00:00.000Z' } })).toBe('deck-peer-tutoring');
   });
 });
 

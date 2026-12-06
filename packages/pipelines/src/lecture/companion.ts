@@ -13,16 +13,19 @@ export interface CompanionJob {
   durationSec: number | null;
 }
 
+/** Why the Companion refused: its own words, or the status when the body is not its JSON. */
+const refusal = async (response: Response): Promise<unknown> => (await response.json().catch(() => undefined))?.detail ?? response.status;
+
 /** Starts a transcription job and polls it to the end. `said` prefixes the Companion's own words when it fails to start or fails mid-job. */
 export async function runCompanionJob(form: FormData, onProgress: (fraction: number, message: string) => void, said = { start: '', fail: '' }): Promise<CompanionJob> {
   const started = await fetch(`${COMPANION}/transcribe`, { method: 'POST', body: form });
-  if (!started.ok) throw new Error(`${said.start}${(await started.json()).detail ?? started.status}`);
+  if (!started.ok) throw new Error(`${said.start}${await refusal(started)}`);
   const { id } = (await started.json()) as { id: string };
   for (;;) {
     await new Promise((done) => setTimeout(done, 1000));
     const polled = await fetch(`${COMPANION}/transcribe/${id}`);
     // A Companion that restarted no longer knows the job; without this the poll would wait forever.
-    if (!polled.ok) throw new Error(`${said.fail}${(await polled.json()).detail ?? polled.status}`);
+    if (!polled.ok) throw new Error(`${said.fail}${await refusal(polled)}`);
     const status = (await polled.json()) as CompanionJob;
     onProgress(status.progress, status.message);
     if (status.status === 'done') return status;

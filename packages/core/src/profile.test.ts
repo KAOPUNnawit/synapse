@@ -21,7 +21,8 @@ describe('Specialty profiles', () => {
 
   it.each([
     ['a colour that is not hex', (p: Draft) => (p.subjects[2].accent = 'blue'), 'subjects.2.accent: use a colour like #9e1f2f'],
-    ['an exam label with a digit', (p: Draft) => (p.exam.label = 'AC2'), 'exam.label: use one to eight letters'],
+    ['an exam label with a digit', (p: Draft) => (p.exam.label = 'AC2'), 'exam.label: use two to eight letters'],
+    ['a one-letter exam label, which would match inside words', (p: Draft) => (p.exam.label = 'A'), 'exam.label: use two to eight letters'],
     ['no file name prefix', (p: Draft) => (p.exam.fileNames = []), 'exam.fileNames: '],
     ['two subjects with one id', (p: Draft) => (p.subjects[1].id = 'cvs'), 'subjects: give each subject its own id'],
     ['no board note', (p: Draft) => delete p.boardNote, 'boardNote: '],
