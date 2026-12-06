@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture Kit starter</title>
+  <style>
+    body { max-width: 720px; margin: 24px auto; padding: 0 16px; font: 16px/1.5 system-ui, sans-serif; }
+    video { width: 100%; }
+    ol, ul { padding: 0; list-style: none; }
+    li button { display: block; width: 100%; padding: 8px; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+    li button:hover { background: #eef3f2; }
+    li button[aria-current] { background: #d9ece8; }
+    li button.right { background: #cfeacb; }
+    li button.wrong { background: #f6d5d0; }
+  </style>
+</head>
+<body>
+  <!-- Put your lecture's video here, and its Lecture Format file in place of lecture.json. -->
+  <video controls playsinline src="lecture.mp4"></video>
+  <h2>Chapters</h2>
+  <knowsis-chapters></knowsis-chapters>
+  <h2>Summary</h2>
+  <knowsis-summary></knowsis-summary>
+  <h2>Quiz</h2>
+  <knowsis-quiz></knowsis-quiz>
+  <h2>Transcript</h2>
+  <knowsis-transcript></knowsis-transcript>
+
+  <script type="module">
+    import { mediaPlayer } from '../../dist/lecture-kit.js';
+
+    const lecture = await (await fetch('lecture.json')).json();
+    const player = mediaPlayer(document.querySelector('video'));
+    for (const part of document.querySelectorAll('knowsis-chapters, knowsis-summary, knowsis-quiz, knowsis-transcript')) {
+      Object.assign(part, { lecture, player });
+    }
+  </script>
+</body>
+</html>

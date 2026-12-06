@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "source": { "title": "How this page works", "durationSec": 40, "language": "en" },
+  "segments": [
+    { "start": 0, "end": 8, "text": "Every part of this page reads one Lecture Format file." },
+    { "start": 8, "end": 18, "text": "Press a line of the transcript and the video plays from there." },
+    { "start": 18, "end": 30, "text": "The line being spoken is marked as the video plays." },
+    { "start": 30, "end": 40, "text": "Answer a question, then press its explanation to hear it taught." }
+  ],
+  "chapters": [
+    { "start": 0, "title": "One file" },
+    { "start": 18, "title": "Following along" }
+  ],
+  "summary": {
+    "overview": "Four components and one player, joined by a few lines of script.",
+    "bullets": [{ "text": "The components share one file", "start": 0 }, { "text": "A player needs three methods" }]
+  },
+  "quiz": [
+    {
+      "item": {
+        "id": "q1",
+        "origin": "check",
+        "stem": "What happens when you press a line of the transcript?",
+        "options": ["The page reloads", "The video plays from that line", "The line is copied"],
+        "answer": "B",
+        "explanation": "Each line seeks the player to its own start.",
+        "citations": []
+      },
+      "anchor": { "start": 8, "end": 18 }
+    }
+  ],
+  "flags": [],
+  "provenance": { "models": {}, "createdAt": "2026-12-06T00:00:00.000Z" }
+}
