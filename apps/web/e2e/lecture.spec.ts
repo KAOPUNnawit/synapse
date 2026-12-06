@@ -185,3 +185,46 @@ test('spells the transcript from a linked handout, adds a glossary and exports t
   for (const label of ['[00:00]', '[10:00]', '[20:00]', '[15:05]']) expect(text).toContain(label);
   expect(text).toContain('Hypercalcemia');
 });
+
+test('starts a second lecture once one has finished, and keeps the first in the Library', async ({ page }) => {
+  await connect(page);
+  await fakeYouTube(page, { status: 200 });
+  await page.route('https://www.youtube.com/oembed**', (route) => {
+    const ep = route.request().url().includes('SECOND') ? 2 : 1;
+    return route.fulfill({ json: { title: `CVS EP.${ep} Physiology`, author_name: 'Academic MDCU82' }, headers: CORS });
+  });
+  await page.route('https://generativelanguage.googleapis.com/**', (route) =>
+    route.fulfill({ json: geminiJson({ segments: [{ start: 0, end: 5, text: 'hypercalcemia ก็จะ block excitability' }] }), headers: CORS }));
+  await page.route('https://api.anthropic.com/**', (route) => {
+    const second = (route.request().postData() ?? '').includes('EP.2 Physiology');
+    return route.fulfill({ json: claudeJson({ ...ANALYSIS, title: second ? 'CVS EP.2 สรีรวิทยา' : ANALYSIS.title }), headers: CORS });
+  });
+  const heading = page.getByRole('heading', { level: 1 });
+
+  await page.goto('#/lecture');
+  await page.getByLabel('YouTube link').fill('https://youtu.be/QYNaUkXtS-E');
+  await page.getByRole('button', { name: 'Check link' }).click();
+  await page.getByRole('button', { name: 'Start: transcribe and analyse' }).click();
+  await expect(heading).toHaveText('CVS EP.1 สรีรวิทยา', { timeout: 30_000 });
+
+  // Coming back opens the finished lecture; New lecture shows the link form, and Cancel puts it away.
+  await page.reload();
+  await expect(heading).toHaveText('CVS EP.1 สรีรวิทยา');
+  await expect(page.getByLabel('YouTube link')).toHaveCount(0);
+  await page.getByRole('button', { name: 'New lecture' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByLabel('YouTube link')).toHaveCount(0);
+  await page.getByRole('button', { name: 'New lecture' }).click();
+  await page.getByLabel('YouTube link').fill('https://www.youtube.com/watch?v=SECOND0000a');
+  await page.getByRole('button', { name: 'Check link' }).click();
+  await expect(page.getByText('CVS EP.2 Physiology · Academic MDCU82')).toBeVisible();
+  await page.getByRole('button', { name: 'Start: transcribe and analyse' }).click();
+  await expect(heading).toHaveText('CVS EP.2 สรีรวิทยา', { timeout: 30_000 });
+  await expect(page.getByLabel('YouTube link')).toHaveCount(0);
+
+  // The first lecture is still stored and opens from the Library.
+  await page.goto('#/');
+  await page.locator('.row', { hasText: 'CVS EP.1 Physiology' }).getByRole('link', { name: 'Open' }).click();
+  await expect(heading).toHaveText('CVS EP.1 สรีรวิทยา');
+  await expect(page.locator('.tx-line')).toContainText(['hypercalcemia ก็จะ block excitability']);
+});

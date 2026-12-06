@@ -29,6 +29,7 @@ import { type VideoPlayer, filePlayer, youtubePlayer } from '../youtube-player.t
 const route = useRoute();
 const link = ref('');
 const job = ref<LectureJob>();
+const starting = ref(false);
 const checked = ref<{ videoId: string; url: string; title?: string; channel?: string }>();
 const error = ref<string>();
 const busy = ref<string>();
@@ -75,6 +76,7 @@ function pickFile(event: Event) {
   localFile.value = (event.target as HTMLInputElement).files?.[0];
   checked.value = undefined;
   job.value = undefined;
+  starting.value = false;
   nextTick(() => attachFile(localFile.value));
 }
 
@@ -117,6 +119,7 @@ async function startLink() {
 }
 
 async function analyseHere(named: { name: string; title?: string }, durationSec: number, segments: Segment[]) {
+  starting.value = false;
   job.value = fileLectureJob({ id: `l-${Date.now().toString(36)}`, ...named, durationSec, segments, backend: local.capabilities?.auto ?? 'local Whisper' });
   await saveLecture(job.value);
   await run();
@@ -161,6 +164,7 @@ async function check() {
   }
   checked.value = result;
   job.value = undefined;
+  starting.value = false;
   await mountPlayer(result.videoId);
 }
 
@@ -257,16 +261,19 @@ const resumable = computed(() => job.value && !job.value.done.includes('analyze'
         <template v-else>Paste a public YouTube lecture to get a transcript, chapters, a summary, a quiz that jumps to its moment and flagged errors.</template>
       </p>
     </div>
-    <div v-if="lecture" class="actions">
-      <button class="btn" type="button" @click="download(`${job!.videoId ?? job!.id}.vtt`, toVtt(lecture.segments), 'text/vtt')">Download captions</button>
-      <button class="btn" type="button" :aria-pressed="showDescription" @click="showDescription = !showDescription">YouTube description</button>
-      <button class="btn" type="button" @click="download(`${job!.videoId ?? job!.id}.lecture.json`, JSON.stringify(lecture, null, 2), 'application/json')">Lecture Format</button>
-      <button class="btn" type="button" @click="download(`${job!.videoId ?? job!.id}.notes.md`, notesMarkdown(lecture), 'text/markdown')">Download notes (Markdown)</button>
-      <button class="btn" type="button" @click="printNotes">Print notes to PDF</button>
+    <div v-if="job" class="actions">
+      <template v-if="lecture">
+        <button class="btn" type="button" @click="download(`${job!.videoId ?? job!.id}.vtt`, toVtt(lecture.segments), 'text/vtt')">Download captions</button>
+        <button class="btn" type="button" :aria-pressed="showDescription" @click="showDescription = !showDescription">YouTube description</button>
+        <button class="btn" type="button" @click="download(`${job!.videoId ?? job!.id}.lecture.json`, JSON.stringify(lecture, null, 2), 'application/json')">Lecture Format</button>
+        <button class="btn" type="button" @click="download(`${job!.videoId ?? job!.id}.notes.md`, notesMarkdown(lecture), 'text/markdown')">Download notes (Markdown)</button>
+        <button class="btn" type="button" @click="printNotes">Print notes to PDF</button>
+      </template>
+      <button v-if="!starting" class="btn" type="button" :disabled="!!busy" @click="starting = true">New lecture</button>
     </div>
   </header>
 
-  <form v-if="!job || checked || localFile" class="sheet pad start" @submit.prevent="check">
+  <form v-if="!job || starting || checked || localFile" class="sheet pad start" @submit.prevent="check">
     <label class="field">
       <span>{{ canFetch ? 'YouTube link, or any lecture link' : 'YouTube link' }}</span>
       <input v-model="link" class="select" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" required />
@@ -282,6 +289,7 @@ const resumable = computed(() => job.value && !job.value.done.includes('analyze'
     <div class="actions">
       <button class="btn" type="submit">Check link</button>
       <button v-if="checked" class="btn btn-primary" type="button" @click="start">Start: transcribe and analyse</button>
+      <button v-if="job" class="btn btn-quiet" type="button" @click="starting = false">Cancel</button>
     </div>
     <p v-if="checked" class="muted small">{{ checked.title }}{{ checked.channel ? ` · ${checked.channel}` : '' }}</p>
     <div v-if="canFetch" class="field local">
