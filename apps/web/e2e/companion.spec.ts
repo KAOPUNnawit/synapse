@@ -17,8 +17,23 @@ const ANALYSIS = {
 
 test('shows Knowsis Web when no Companion answers', async ({ page }) => {
   await page.route('http://127.0.0.1:8780/**', (route) => route.abort('connectionrefused'));
+  let probes = 0;
+  page.on('request', (r) => r.url().endsWith(':8780/health') && probes++);
   await page.goto('#/');
   await expect(page.getByText('Knowsis Web')).toBeVisible();
+  // Each probe with no Companion logs an error in the console, so other screens do not probe again.
+  for (const screen of ['Peer Tutoring Studio', 'Handout Pro Max', 'Playground', 'Review', 'Library']) {
+    const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: screen });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'page');
+  }
+  expect(probes).toBe(1);
+});
+
+test('the Library opens on the Jobs in this browser, with no sample courses', async ({ page }) => {
+  await page.goto('#/');
+  await expect(page.getByRole('heading')).toHaveText(['Library', 'Your Jobs']);
+  await expect(page.getByRole('main')).not.toContainText(/preview|Phase/i);
 });
 
 test('switches to Knowsis Local and transcribes a lecture file on this computer', async ({ page }) => {

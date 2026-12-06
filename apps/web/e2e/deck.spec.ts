@@ -49,4 +49,9 @@ test('renders the student and tutor decks from deck data, and the tutor deck fol
   expect(await page.evaluate(() => [localStorage.getItem('cvs1-fixture:deck:core'), localStorage.getItem('cvs1-fixture:deck:view')])).toEqual([null, '"present"']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   expect(await tutor.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  // The tutor deck's subtitle is whole at this width and at an iPad's.
+  const subtitleCut = () => tutor.locator('.brand small').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(await subtitleCut()).toBeLessThanOrEqual(0);
+  await tutor.setViewportSize({ width: 820, height: 1180 });
+  expect(await subtitleCut()).toBeLessThanOrEqual(0);
 });

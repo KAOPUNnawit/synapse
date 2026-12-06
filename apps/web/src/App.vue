@@ -5,13 +5,14 @@ import { RouterLink, RouterView, useRoute } from 'vue-router';
 import { anyConnection, preset, roles } from './ai.ts';
 import { detectCompanion, local } from './companion.ts';
 
+void detectCompanion();
+
 // Flags still waiting for a Review across saved handouts, refreshed on every screen change.
 const route = useRoute();
 const waiting = ref(0);
 watch(
   () => route.fullPath,
   async () => {
-    void detectCompanion();
     const { listJobs } = await import('./jobs.ts');
     const jobs = await listJobs();
     waiting.value = jobs.reduce((n, j) => n + j.flags.filter((f) => !j.reviews.some((r) => r.flagId === f.id)).length, 0);
