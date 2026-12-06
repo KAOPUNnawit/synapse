@@ -64,7 +64,8 @@ const main = [
     </aside>
     <main class="main">
       <div class="wrap">
-        <RouterView />
+        <!-- The Review screen loads its handout once, so another handout mounts it again. -->
+        <RouterView :key="route.name === 'review' ? route.fullPath : ''" />
       </div>
     </main>
   </div>

@@ -86,3 +86,45 @@ test('reviews flags by keyboard, re-renders the page and unlocks publishing', as
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('the sidebar opens the newest handout that still has a flag to review', async ({ page, browser }) => {
+  await connect(page);
+  await page.route('https://generativelanguage.googleapis.com/**', geminiRouter(DECK));
+  await page.route('https://api.anthropic.com/**', anthropicRouter({ 2: 'Lead inhibits [[⟨ALA synthase⟩]] (contradict).' }));
+  await page.goto('#/handout');
+  await page.getByLabel('Lecture PDF', { exact: true }).setInputFiles({ name: 'heme_metabolism_2026.pdf', mimeType: 'application/pdf', buffer: await deckPdf(browser) });
+  await page.getByRole('button', { name: 'Start the handout' }).click();
+  const reviewNewest = page.getByRole('link', { name: 'Review 1 flag' });
+  await expect(reviewNewest).toBeVisible({ timeout: 60_000 });
+  // An older handout whose flag nobody has reviewed yet.
+  await page.evaluate(async () => {
+    const { listJobs, saveJob } = await import(/* @vite-ignore */ '/knowsis/src/jobs.ts');
+    const job = (await listJobs())[0];
+    await saveJob({ ...job, id: 'older', createdAt: '2026-01-01T00:00:00.000Z', plan: { ...job.plan, lecture: { ...job.plan.lecture, title: 'Older lecture' } } });
+  });
+  const heading = page.getByRole('heading', { level: 1 });
+  const savedReviews = () => page.evaluate(async () => {
+    const { listJobs } = await import(/* @vite-ignore */ '/knowsis/src/jobs.ts');
+    return (await listJobs()).flatMap((j: { reviews: unknown[] }) => j.reviews).length;
+  });
+  const approve = async (total: number) => {
+    await expect(page.locator('.flag').first()).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('a');
+    await expect.poll(savedReviews).toBe(total);
+  };
+
+  await reviewNewest.click();
+  await expect(heading).toHaveText('Heme metabolism');
+  await approve(1);
+  // From a Review screen that is already open, and from a fresh one.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Review' }).click();
+  await expect(heading).toHaveText('Older lecture');
+  await page.reload();
+  await expect(heading).toHaveText('Older lecture');
+  await approve(2);
+
+  // With nothing left to review anywhere, it opens the newest handout with flags.
+  await page.reload();
+  await expect(heading).toHaveText('Heme metabolism');
+});

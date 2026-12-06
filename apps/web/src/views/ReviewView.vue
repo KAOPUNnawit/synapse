@@ -29,14 +29,17 @@ const job = ref<HandoutJob>();
 const selected = ref<string>();
 const busy = ref<string>();
 
+const waiting = (j: HandoutJob) => j.flags.filter((f) => !j.reviews.some((r) => r.flagId === f.id)).length;
+
 onMounted(async () => {
   const id = typeof route.query.job === 'string' ? route.query.job : undefined;
-  job.value = id ? await loadJob(id) : (await listJobs()).find((j) => j.flags.length > 0);
+  const all = id ? [] : await listJobs();
+  job.value = id ? await loadJob(id) : (all.find(waiting) ?? all.find((j) => j.flags.length > 0));
 });
 
 const claims = computed(() => new Map<string, ReviewedClaim>(job.value ? jobClaims(job.value).map((c) => [c.claim.id, c]) : []));
 const gate = computed(() => (job.value ? checkPublishGate(job.value.flags, job.value.reviews) : { ok: false as const, blocking: [] }));
-const open = computed(() => (job.value ? job.value.flags.filter((f) => !job.value!.reviews.some((r) => r.flagId === f.id)).length : 0));
+const open = computed(() => (job.value ? waiting(job.value) : 0));
 const lockReason = computed(() =>
   gate.value.ok ? '' : `Publishing stays locked until ${gate.value.blocking.length === 1 ? 'the high-severity flag is' : `${gate.value.blocking.length} high-severity flags are`} approved, edited or rejected.`,
 );
